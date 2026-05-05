@@ -98,26 +98,27 @@ const AuthForm = ({ type }: { type: FormType }) => {
   const isSignIn = type === "sign-in";
 
   return (
-    <div className="card-border lg:min-w-[566px]">
-      <div className="flex flex-col gap-6 card py-14 px-10">
-        <div className="flex flex-row gap-2 justify-center">
-          <Image src="/logo.svg" alt="logo" height={32} width={38} />
-          <h2 className="text-primary-100">PrepWise</h2>
+    <div className="auth-card-container">
+      <div className="auth-card">
+        <div className="auth-header">
+          <div className="auth-logo">
+            <Image src="/logo.svg" alt="logo" height={40} width={48} />
+            <h1 className="auth-title">PrepWise</h1>
+          </div>
+          <p className="auth-subtitle">Practice job interviews with AI</p>
         </div>
-
-        <h3>Practice job interviews with AI</h3>
 
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="w-full space-y-6 mt-4 form"
+            className="auth-form"
           >
             {!isSignIn && (
               <FormField
                 control={form.control}
                 name="name"
-                label="Name"
-                placeholder="Your Name"
+                label="Full Name"
+                placeholder="Enter your full name"
                 type="text"
               />
             )}
@@ -125,8 +126,8 @@ const AuthForm = ({ type }: { type: FormType }) => {
             <FormField
               control={form.control}
               name="email"
-              label="Email"
-              placeholder="Your email address"
+              label="Email Address"
+              placeholder="Enter your email address"
               type="email"
             />
 
@@ -138,21 +139,34 @@ const AuthForm = ({ type }: { type: FormType }) => {
               type="password"
             />
 
-            <Button className="btn" type="submit">
-              {isSignIn ? "Sign In" : "Create an Account"}
-            </Button>
+            <button
+              type="submit"
+              className="auth-submit-btn"
+              disabled={form.formState.isSubmitting}
+            >
+              {form.formState.isSubmitting ? (
+                <div className="auth-loading">
+                  <div className="auth-spinner"></div>
+                  <span>{isSignIn ? "Signing In..." : "Creating Account..."}</span>
+                </div>
+              ) : (
+                isSignIn ? "Sign In" : "Create Account"
+              )}
+            </button>
           </form>
         </Form>
 
-        <p className="text-center">
-          {isSignIn ? "No account yet?" : "Have an account already?"}
-          <Link
-            href={!isSignIn ? "/sign-in" : "/sign-up"}
-            className="font-bold text-user-primary ml-1"
-          >
-            {!isSignIn ? "Sign In" : "Sign Up"}
-          </Link>
-        </p>
+        <div className="auth-footer">
+          <p className="auth-footer-text">
+            {isSignIn ? "Don't have an account?" : "Already have an account?"}
+            <Link
+              href={!isSignIn ? "/sign-in" : "/sign-up"}
+              className="auth-link"
+            >
+              {!isSignIn ? "Sign In" : "Sign Up"}
+            </Link>
+          </p>
+        </div>
       </div>
     </div>
   );

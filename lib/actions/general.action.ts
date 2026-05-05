@@ -5,6 +5,7 @@ import { google } from "@ai-sdk/google";
 
 import { db } from "@/firebase/admin";
 import { feedbackSchema } from "@/constants";
+import { getRandomInterviewCover } from "@/lib/utils";
 
 // Define types
 interface CreateFeedbackParams {
@@ -12,6 +13,17 @@ interface CreateFeedbackParams {
   userId: string;
   transcript: { role: string; content: string }[];
   feedbackId?: string;
+}
+
+interface CreateInterviewParams {
+  role: string;
+  type: string;
+  level: string;
+  techstack: string[];
+  questions: string[];
+  userId: string;
+  finalized?: boolean;
+  coverImage?: string;
 }
 
 interface GetFeedbackByInterviewIdParams {
@@ -47,10 +59,20 @@ interface Interview {
 export async function createFeedback(params: CreateFeedbackParams) {
   const { interviewId, userId, transcript, feedbackId } = params;
 
+  console.log("🔥 createFeedback called with:", {
+    interviewId,
+    userId,
+    transcriptCount: transcript.length,
+    feedbackId,
+    transcript: transcript.slice(0, 3) // First 3 messages for debugging
+  });
+
   try {
     const formattedTranscript = transcript
       .map((sentence) => `- ${sentence.role}: ${sentence.content}\n`)
       .join("");
+
+    console.log("📝 Formatted transcript length:", formattedTranscript.length);
 
     const { object } = await generateObject({
       model: google("gemini-2.0-flash-001", {
@@ -64,13 +86,15 @@ export async function createFeedback(params: CreateFeedbackParams) {
 
         Score the candidate (0-100) in these categories only:
         - Communication Skills
-        - Technical Knowledge  
-        - Problem-Solving
-        - Cultural & Role Fit
-        - Confidence & Clarity
+        - Technical Knowledge
+        - Problem Solving
+        - Cultural Fit
+        - Confidence and Clarity
       `,
       system: "You are a professional interviewer analyzing a mock interview",
     });
+
+    console.log("🤖 AI feedback generated:", object);
 
     const feedbackDoc = {
       interviewId,
@@ -83,15 +107,53 @@ export async function createFeedback(params: CreateFeedbackParams) {
       createdAt: new Date().toISOString(),
     };
 
-    const docRef = feedbackId 
+    console.log("💾 Saving feedback to Firestore:", feedbackDoc);
+
+    const docRef = feedbackId
       ? db.collection("feedback").doc(feedbackId)
       : db.collection("feedback").doc();
 
     await docRef.set(feedbackDoc);
 
+    console.log("✅ Feedback saved with ID:", docRef.id);
+
     return { success: true, feedbackId: docRef.id };
   } catch (error) {
-    console.error("Error creating feedback:", error);
+    console.error("❌ Error creating feedback:", error);
+    return { success: false };
+  }
+}
+
+export async function createInterviewRecord(params: CreateInterviewParams) {
+  const {
+    role,
+    type,
+    level,
+    techstack,
+    questions,
+    userId,
+    finalized = true,
+    coverImage,
+  } = params;
+
+  try {
+    const interviewDoc = {
+      role,
+      type,
+      level,
+      techstack,
+      questions,
+      userId,
+      finalized,
+      coverImage: coverImage ?? getRandomInterviewCover(),
+      createdAt: new Date().toISOString(),
+    };
+
+    const docRef = await db.collection("interviews").add(interviewDoc);
+
+    return { success: true, interviewId: docRef.id };
+  } catch (error) {
+    console.error("❌ Error creating interview record:", error);
     return { success: false };
   }
 }
@@ -132,6 +194,11 @@ export async function getLatestInterviews(
 ): Promise<Interview[]> {
   const { userId, limit = 20 } = params;
 
+  if (!userId) {
+    console.error("getLatestInterviews called with undefined userId");
+    return [];
+  }
+
   try {
     // Get finalized interviews and sort locally by date to avoid index requirements
     const snapshot = await db.collection("interviews")
@@ -160,6 +227,11 @@ export async function getLatestInterviews(
 export async function getInterviewsByUserId(
   userId: string
 ): Promise<Interview[]> {
+  if (!userId) {
+    console.error("getInterviewsByUserId called with undefined userId");
+    return [];
+  }
+
   try {
     const snapshot = await db.collection("interviews")
       .where("userId", "==", userId)

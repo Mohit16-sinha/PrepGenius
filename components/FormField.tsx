@@ -28,17 +28,17 @@ const FormField = <T extends FieldValues>({
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem>
-          <FormLabel className="label">{label}</FormLabel>
+        <FormItem className="auth-form-field">
+          <FormLabel className="auth-form-label">{label}</FormLabel>
           <FormControl>
             <Input
-              className="input"
+              className="auth-form-input"
               type={type}
               placeholder={placeholder}
               {...field}
             />
           </FormControl>
-          <FormMessage />
+          <FormMessage className="auth-form-error" />
         </FormItem>
       )}
     />
